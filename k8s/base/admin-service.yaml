@@ -1,0 +1,39 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: admin-service
+  namespace: dvms
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: admin-service
+  template:
+    metadata:
+      labels:
+        app: admin-service
+    spec:
+      containers:
+        - name: admin-service
+          image: dvms/admin-service:latest
+          ports:
+            - containerPort: 5003
+          env:
+            - name: USER_SERVICE_URL
+              value: "http://user-service:5001"
+          # VULN: Running as root with full capabilities
+          securityContext:
+            privileged: true  # VULN: Privileged container
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: admin-service
+  namespace: dvms
+spec:
+  selector:
+    app: admin-service
+  ports:
+    - port: 5003
+      targetPort: 5003
+  type: ClusterIP

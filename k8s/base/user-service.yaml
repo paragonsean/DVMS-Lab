@@ -1,0 +1,37 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: user-service
+  namespace: dvms
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: user-service
+  template:
+    metadata:
+      labels:
+        app: user-service
+    spec:
+      # VULN: No securityContext, no resource limits, no serviceAccount restrictions
+      containers:
+        - name: user-service
+          image: dvms/user-service:latest
+          ports:
+            - containerPort: 5001
+          # VULN: No readiness/liveness probes
+          # VULN: No resource requests/limits
+          securityContext: {}  # VULN: Defaults allow privilege escalation
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: user-service
+  namespace: dvms
+spec:
+  selector:
+    app: user-service
+  ports:
+    - port: 5001
+      targetPort: 5001
+  type: ClusterIP
