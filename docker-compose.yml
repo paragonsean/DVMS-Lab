@@ -1,0 +1,38 @@
+version: "3.9"
+
+services:
+  user-service:
+    build: ./services/user-service
+    ports:
+      - "5001:5001"
+    networks:
+      - dvms-net
+    # VULN: No resource limits, no health checks, no read-only filesystem
+
+  order-service:
+    build: ./services/order-service
+    ports:
+      - "5002:5002"
+    environment:
+      - USER_SERVICE_URL=http://user-service:5001
+    depends_on:
+      - user-service
+    networks:
+      - dvms-net
+
+  admin-service:
+    build: ./services/admin-service
+    ports:
+      - "5003:5003"
+    environment:
+      - USER_SERVICE_URL=http://user-service:5001
+    depends_on:
+      - user-service
+    networks:
+      - dvms-net
+    # VULN: No network isolation - admin can reach everything
+
+networks:
+  dvms-net:
+    driver: bridge
+    # VULN: Single flat network - all services can talk to each other
